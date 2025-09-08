@@ -29,7 +29,7 @@ router.use(async (req, res) => {
     // Use global fetch if available (Node 18+); otherwise lazy-require node-fetch
     const doFetch = (typeof fetch === 'function') ? fetch : (await import('node-fetch')).default;
 
-    const upstream = await doFetch(targetUrl);
+    const upstream = await doFetch(targetUrl, { method: req.method });
 
     // Forward status code
     res.status(upstream.status);
@@ -42,12 +42,35 @@ router.use(async (req, res) => {
     const cacheControl = upstream.headers.get('cache-control');
     if (cacheControl) res.setHeader('Cache-Control', cacheControl);
 
-    // Stream body
-    if (upstream.body) {
+    // Stream/forward body handling Node >=18 (Web Streams) and fallback (skip body for HEAD)
+    if (req.method === 'HEAD') {
+      return res.end();
+    } else if (upstream.body && typeof upstream.body.pipe === 'function') {
+      // In some environments (node-fetch v2) body is a Node Readable
       upstream.body.pipe(res);
+    } else if (upstream.body && typeof upstream.body.getReader === 'function') {
+      // Web ReadableStream (standard fetch in Node 18+)
+      const reader = upstream.body.getReader();
+      res.setHeader('Transfer-Encoding', 'chunked');
+      const pump = async () => {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value && value.length) {
+            res.write(Buffer.from(value));
+          }
+        }
+        res.end();
+      };
+      pump().catch(err => {
+        console.error('Error streaming from Supabase:', err);
+        if (!res.headersSent) res.status(upstream.status || 502);
+        res.end();
+      });
     } else {
-      const buf = await upstream.arrayBuffer();
-      res.send(Buffer.from(buf));
+      // Fallback: buffer the whole response
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      res.send(buf);
     }
   } catch (err) {
     console.error('Error proxying certificate from Supabase:', err);
