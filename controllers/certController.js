@@ -145,7 +145,7 @@ const generateCertificate = async (req, res) => {
       type,
       student_name, 
       original_filename: req.file.originalname,
-      file_url: publicFileUrl,
+      file_url: `/certs/${storagePath}`,
       verify_url: `/verify/${uid}` 
     };
 
@@ -162,7 +162,7 @@ const generateCertificate = async (req, res) => {
       res.json({ 
         ok: true, 
         ...record, 
-        absolute_pdf: record.file_url,
+        absolute_pdf: `${BASE_URL}${record.file_url}`,
         absolute_verify: `${BASE_URL}${record.verify_url}` 
       });
     } else {
