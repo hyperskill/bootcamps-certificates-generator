@@ -7,7 +7,7 @@ router.post('/', upload, generateCertificate);
 
 // GET /certs/<path-to-certificate>
 // Proxies the request to Supabase public storage URL: {SUPABASE_URL}/storage/v1/object/public/certificates/<path>
-router.get('/*', async (req, res) => {
+router.get('/:path(*)', async (req, res) => {
   try {
     const supabaseUrl = process.env.SUPABASE_URL;
     const bucket = process.env.SUPABASE_CERTS_BUCKET || 'certificates';
@@ -15,8 +15,8 @@ router.get('/*', async (req, res) => {
       return res.status(500).json({ error: 'SUPABASE_URL is not configured' });
     }
 
-    // req.params[0] contains the splat for /*
-    const objectPath = req.params[0] || '';
+    // req.params.path contains the wildcard segment
+    const objectPath = req.params.path || '';
     if (!objectPath) {
       return res.status(400).json({ error: 'Path to certificate is required' });
     }
