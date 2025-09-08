@@ -7,18 +7,21 @@ router.post('/', upload, generateCertificate);
 
 // GET /certs/<path-to-certificate>
 // Proxies the request to Supabase public storage URL: {SUPABASE_URL}/storage/v1/object/public/certificates/<path>
-router.get('/:path(*)', async (req, res) => {
+router.use(async (req, res) => {
   try {
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      return res.status(405).json({ error: 'Method not allowed' });
+    }
+    const objectPath = req.path.replace(/^\/?/, '');
+    if (!objectPath) return res.status(400).json({ error: 'Path required' });
+    if (!objectPath) {
+      return res.status(400).json({ error: 'Path to certificate is required' });
+    }
+    
     const supabaseUrl = process.env.SUPABASE_URL;
     const bucket = process.env.SUPABASE_CERTS_BUCKET || 'certificates';
     if (!supabaseUrl) {
       return res.status(500).json({ error: 'SUPABASE_URL is not configured' });
-    }
-
-    // req.params.path contains the wildcard segment
-    const objectPath = req.params.path || '';
-    if (!objectPath) {
-      return res.status(400).json({ error: 'Path to certificate is required' });
     }
 
     const targetUrl = `${supabaseUrl.replace(/\/$/, '')}/storage/v1/object/public/${bucket}/${objectPath}`;
