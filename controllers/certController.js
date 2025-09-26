@@ -213,7 +213,51 @@ const generateCertificate = async (req, res) => {
   }
 };
 
+const deleteCertificate = async (req, res) => {
+  try {
+    const { certificateId } = req.params;
+    const { deleteCertificate: deleteCertificateDB } = require('../utils/supabaseDatabase');
+    const { getProfile } = require('../utils/supabaseDatabase');
+    
+    if (!certificateId) {
+      return res.status(400).json({ error: 'Certificate ID is required' });
+    }
+
+    // Check if user is authenticated
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    // Get user profile to check admin status
+    const profile = await getProfile(req.user.id);
+    const isAdmin = profile?.role === 'admin';
+
+    // Delete the certificate
+    const result = await deleteCertificateDB(certificateId, req.user.id, isAdmin);
+
+    // Return success response
+    res.json({
+      success: true,
+      message: result.message,
+      deletedCertificateId: certificateId
+    });
+
+  } catch (error) {
+    console.error('Delete certificate error:', error);
+    
+    // Handle different error types
+    if (error.message === 'Certificate not found') {
+      return res.status(404).json({ error: 'Certificate not found' });
+    } else if (error.message.includes('Unauthorized')) {
+      return res.status(403).json({ error: error.message });
+    } else {
+      return res.status(500).json({ error: `Failed to delete certificate: ${error.message}` });
+    }
+  }
+};
+
 module.exports = {
   generateCertificate,
+  deleteCertificate,
   upload: upload.single('certificate')
 };

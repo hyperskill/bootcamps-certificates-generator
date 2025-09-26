@@ -279,6 +279,7 @@ const getProfileHandler = async (req, res) => {
                   <td class="cert-actions">
                     <a href="${cert.file_url}" target="_blank">View PDF</a>
                     <a href="${cert.verify_url}" target="_blank">Verify</a>
+                    <button class="action-btn btn-delete" data-cert-id="${cert.id}" data-student-name="${cert.student_name || 'Unknown Student'}" onclick="deleteCertificate(this.dataset.certId, this.dataset.studentName)">Delete</button>
                   </td>
                 </tr>
               `).join('')}
