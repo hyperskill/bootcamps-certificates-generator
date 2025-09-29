@@ -1,9 +1,13 @@
 const express = require('express');
 const router = express.Router();
-const { generateCertificate, upload } = require('../controllers/certController');
+const { generateCertificate, deleteCertificate, upload } = require('../controllers/certController');
+const { requireAuth } = require('../middleware/auth');
 
 // POST /certs - upload and generate a certificate
 router.post('/', upload, generateCertificate);
+
+// DELETE /certs/:certificateId - delete a certificate
+router.delete('/:certificateId', requireAuth, deleteCertificate);
 
 // GET /certs/<path-to-certificate>
 // Proxies the request to Supabase public storage URL: {SUPABASE_URL}/storage/v1/object/public/certificates/<path>

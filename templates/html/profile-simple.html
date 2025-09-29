@@ -63,5 +63,44 @@
       {{/if}}
     </div>
   </div>
+
+  <script>
+    // Function to delete certificate with confirmation
+    async function deleteCertificate(certificateId, studentName) {
+      console.log('Delete function called with:', certificateId, studentName);
+      
+      // Show confirmation dialog
+      const confirmMessage = `Are you sure you want to delete the certificate for "${studentName}"?\n\nThis action cannot be undone.`;
+      if (!confirm(confirmMessage)) {
+        console.log('User cancelled deletion');
+        return;
+      }
+
+      console.log('User confirmed deletion, proceeding...');
+
+      try {
+        const response = await fetch(`/certs/${certificateId}`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+
+        const result = await response.json();
+        console.log('Delete response:', result);
+
+        if (response.ok && result.success) {
+          alert('Certificate deleted successfully!');
+          // Reload the page to refresh the certificate list
+          window.location.reload();
+        } else {
+          alert(`Failed to delete certificate: ${result.error || 'Unknown error'}`);
+        }
+      } catch (error) {
+        console.error('Delete certificate error:', error);
+        alert('Failed to delete certificate. Please try again.');
+      }
+    }
+  </script>
 </body>
 </html>

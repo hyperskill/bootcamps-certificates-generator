@@ -284,11 +284,76 @@ const getPendingUsersCount = async () => {
   }
 };
 
+// Delete certificate function with authorization checks
+const deleteCertificate = async (certificateId, userId, isAdmin = false) => {
+  try {
+    // First, get the certificate to check ownership and get file details
+    const { data: certificate, error: fetchError } = await supabaseAdmin
+      .from('certificates')
+      .select('*')
+      .eq('id', certificateId)
+      .single();
+
+    if (fetchError) {
+      if (fetchError.code === 'PGRST116') {
+        throw new Error('Certificate not found');
+      }
+      throw new Error(`Failed to find certificate: ${fetchError.message}`);
+    }
+
+    // Authorization check: users can only delete their own certificates, admins can delete any
+    if (!isAdmin && certificate.user_id !== userId) {
+      throw new Error('Unauthorized: You can only delete your own certificates');
+    }
+
+    // Delete from database first
+    const { error: deleteError } = await supabaseAdmin
+      .from('certificates')
+      .delete()
+      .eq('id', certificateId);
+
+    if (deleteError) {
+      throw new Error(`Failed to delete certificate from database: ${deleteError.message}`);
+    }
+
+    // Try to delete from Supabase Storage
+    if (certificate.file_url) {
+      try {
+        const bucket = process.env.SUPABASE_CERTS_BUCKET || 'certificates';
+        // Extract path from file_url (remove /certs/ prefix)
+        const storagePath = certificate.file_url.replace(/^\/certs\//, '');
+        
+        const { error: storageError } = await supabaseAdmin.storage
+          .from(bucket)
+          .remove([storagePath]);
+
+        if (storageError) {
+          console.warn(`Warning: Failed to delete certificate file from storage: ${storageError.message}`);
+          // Don't throw error here - database deletion succeeded
+        }
+      } catch (storageError) {
+        console.warn(`Warning: Error deleting certificate file from storage:`, storageError);
+        // Don't throw error - database deletion succeeded
+      }
+    }
+
+    return {
+      success: true,
+      message: 'Certificate deleted successfully',
+      deletedCertificate: certificate
+    };
+  } catch (error) {
+    console.error('Delete certificate error:', error);
+    throw error;
+  }
+};
+
 module.exports = {
   saveCertificate,
   getCertificateByUid,
   getCertificatesByUser,
   getAllCertificates,
+  deleteCertificate,
   createProfile,
   getProfile,
   migrateFromJson,
