@@ -55,7 +55,6 @@ router.use(async (req, res) => {
     } else if (upstream.body && typeof upstream.body.getReader === 'function') {
       // Web ReadableStream (standard fetch in Node 18+)
       const reader = upstream.body.getReader();
-      res.setHeader('Transfer-Encoding', 'chunked');
       const pump = async () => {
         for (;;) {
           const { done, value } = await reader.read();
