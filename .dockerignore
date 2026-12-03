@@ -1,0 +1,13 @@
+*
+!Dockerfile
+!package.json
+!package-lock.json
+!app.js
+!controllers/
+!middleware/
+!public/
+public/uploads/*
+public/certs/*
+!routes/
+!templates/
+!utils/
